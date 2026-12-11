@@ -81,3 +81,6 @@ ai-models.json
 
 # admin panel settings (contains secrets)
 data/
+
+# IaCGenie: allow committing the sanitized env template
+!.env.iacgenie.example

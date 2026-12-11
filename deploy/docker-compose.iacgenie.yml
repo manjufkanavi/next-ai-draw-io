@@ -1,0 +1,32 @@
+# IaCGenie sidecar stack: next-ai-draw.io + Splash Host-header proxy fallback.
+# Run from the repository root:
+#   docker compose -f deploy/docker-compose.iacgenie.yml up -d
+services:
+  iacgenie_diagramger:
+    image: iacgenie-diagrammer:t1
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: iacgenie_diagramger
+    ports:
+      - "6002:3000"
+    env_file:
+      - ../.env
+    volumes:
+      - ../data:/app/data
+    depends_on:
+      - splash-proxy
+    restart: unless-stopped
+
+  # Fallback for the Splash Host-header quirk: Splash 403s requests whose
+  # Host header is not on its allowlist (e.g. host.docker.internal:8000),
+  # and the app cannot inject a custom Host header. This nginx sidecar
+  # rewrites Host to a value Splash accepts. Do NOT reconfigure Splash.
+  splash-proxy:
+    image: nginx:alpine
+    container_name: iacgenie_splash_proxy
+    volumes:
+      - ./splash-proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
